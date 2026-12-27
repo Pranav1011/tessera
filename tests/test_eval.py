@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import runpy
+import sys
+from pathlib import Path
+
 import numpy as np
+import pytest
 
 from tessera.eval_harness import (
     per_class_iou,
@@ -45,3 +50,15 @@ def test_regression_gate():
     assert regression_gate(base, base, tol=0.02) == []      # identical passes
     tiny = {"slices": {"by_primitive": {"plane": 0.895}, "by_face_count": {}, "by_genus": {}}}
     assert regression_gate(tiny, base, tol=0.02) == []      # within tolerance = noise, not blocked
+
+
+def test_gate_fails_without_baseline(tmp_path, monkeypatch, capsys):
+    source = Path(__file__).resolve().parents[1] / "run_eval.py"
+    script = tmp_path / "run_eval.py"  # the script resolves results/ next to itself
+    script.write_text(source.read_text())
+    monkeypatch.setattr(sys, "argv", [str(script), "--gate"])
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(str(script), run_name="__main__")
+    assert exc.value.code == 1
+    assert "no baseline" in capsys.readouterr().out
+    assert not (tmp_path / "results" / "baseline.json").exists()

@@ -1,8 +1,9 @@
-"""Run the multi-seed slice eval and (if a baseline exists) the regression gate.
+"""Run the multi-seed slice eval and (with --gate) the regression gate.
 Writes results/eval.json. On ABC data this produces the real bullet-4 numbers.
 
     python run_eval.py            # evaluate + write results
-    python run_eval.py --gate     # also fail (exit 1) if a slice regressed vs baseline
+    python run_eval.py --gate     # also fail (exit 1) if a slice regressed vs baseline,
+                                  # or if there is no baseline to compare against
 """
 
 from __future__ import annotations
@@ -19,12 +20,17 @@ BASELINE = RESULTS / "baseline.json"
 
 
 def main() -> None:
+    gate = "--gate" in sys.argv
+    if gate and not BASELINE.exists():
+        print(f"REGRESSION GATE FAILED: no baseline at {BASELINE}")
+        sys.exit(1)
+
     RESULTS.mkdir(exist_ok=True)
     res = run_multiseed(seeds=(0, 1, 2), n_per=16)
     (RESULTS / "eval.json").write_text(json.dumps(res, indent=2))
     print(json.dumps({k: v for k, v in res.items() if k != "per_seed"}, indent=2))
 
-    if "--gate" in sys.argv and BASELINE.exists():
+    if gate:
         base = json.loads(BASELINE.read_text())
         fails = regression_gate(res["per_seed"][0], base["per_seed"][0])
         if fails:
