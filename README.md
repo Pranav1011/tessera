@@ -42,7 +42,7 @@ screen that would flag every curved closed mesh.
 
 ```bash
 uv venv --python 3.12 && uv pip install -e ".[dev]"
-PYTHONPATH=src pytest -q            # 24 tests
+PYTHONPATH=src pytest -q            # 25 tests
 PYTHONPATH=src python run_eval.py   # multi-seed slice eval -> results/eval.json
 
 # Real data: download an ABC chunk (see scripts/download_abc.py), extract, then
